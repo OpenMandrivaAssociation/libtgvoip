@@ -66,10 +66,12 @@ rm -f json11.*
 export OBJCXX="%{__cxx}"
 autoreconf --force --install
 %configure --disable-static
-%make_build
+# The generated libtool script embeds slibtool's stub ltmain.sh and exits 0
+# without linking. Drive the real implementation explicitly.
+%make_build LIBTOOL=slibtool-shared
 
 %install
-%make_install
+%make_install LIBTOOL=slibtool-shared
 
 mkdir -p "%{buildroot}%{_libdir}/pkgconfig"
 
