@@ -33,7 +33,6 @@ BuildRequires: opus-devel
 BuildRequires: gyp >= 0.1-0.25.0
 BuildRequires: cmake
 BuildRequires: ninja
-BuildRequires: python3-pkg-resources
 
 %description
 Provides VoIP library for Telegram clients.
