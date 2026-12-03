@@ -1,0 +1,65 @@
+The bundled WebRTC snapshot has no audio_frame_proxies.h. Its audio
+processing API is the desktop DSP, and Clang 23 does not see the
+stdint types unless this header includes them.
+
+--- a/Makefile.am
++++ b/Makefile.am
+@@ -110,7 +110,7 @@ os/linux/PulseFunctions.h
+ endif
+ 
+ if ENABLE_DSP
+-CFLAGS += -DWEBRTC_POSIX -DWEBRTC_APM_DEBUG_DUMP=0 -DWEBRTC_NS_FLOAT -I$(top_srcdir)/webrtc_dsp
++CFLAGS += -DWEBRTC_POSIX -DWEBRTC_APM_DEBUG_DUMP=0 -DWEBRTC_NS_FLOAT -DTGVOIP_USE_DESKTOP_DSP -DTGVOIP_USE_DESKTOP_DSP_BUNDLED -include stdint.h -I$(top_srcdir)/webrtc_dsp
+ CCASFLAGS += -I$(top_srcdir)/webrtc_dsp
+ 
+ SRC += \
+--- a/EchoCanceller.cpp
++++ b/EchoCanceller.cpp
+@@ -6,7 +6,6 @@
+ 
+ #ifndef TGVOIP_NO_DSP
+ #include "modules/audio_processing/include/audio_processing.h"
+-#include "modules/audio_processing/include/audio_frame_proxies.h"
+ #include "api/audio/audio_frame.h"
+ #endif
+ 
+@@ -152,9 +151,9 @@
+ 		int16_t* samplesIn=farendQueue->GetBlocking();
+ 		if(samplesIn){
+ 			memcpy(frame.mutable_data(), samplesIn, 480*2);
+-			webrtc::ProcessReverseAudioFrame(apm, &frame);
++			apm->ProcessReverseStream(&frame);
+ 			memcpy(frame.mutable_data(), samplesIn+480, 480*2);
+-			webrtc::ProcessReverseAudioFrame(apm, &frame);
++			apm->ProcessReverseStream(&frame);
+ 			didBufferFarend=true;
+ 			farendBufferPool->Reuse(reinterpret_cast<unsigned char*>(samplesIn));
+ 		}
+@@ -177,7 +176,7 @@
+ 	memcpy(audioFrame->mutable_data(), inOut, 480*2);
+ 	if(enableAEC)
+ 		apm->set_stream_delay_ms(delay);
+-	webrtc::ProcessAudioFrame(apm, audioFrame);
++	apm->ProcessStream(audioFrame);
+ 	if(enableVAD)
+ #ifdef TGVOIP_USE_DESKTOP_DSP_BUNDLED
+ 		hasVoice=apm->voice_detection()->stream_has_voice();
+@@ -188,7 +187,7 @@
+ 	memcpy(audioFrame->mutable_data(), inOut+480, 480*2);
+ 	if(enableAEC)
+ 		apm->set_stream_delay_ms(delay);
+-	webrtc::ProcessAudioFrame(apm, audioFrame);
++	apm->ProcessStream(audioFrame);
+ 	if(enableVAD){
+ #ifdef TGVOIP_USE_DESKTOP_DSP_BUNDLED
+ 		hasVoice=hasVoice || apm->voice_detection()->stream_has_voice();
+--- a/TgVoip.h
++++ b/TgVoip.h
+@@ -5,6 +5,7 @@
+ #include <vector>
+ #include <string>
+ #include <memory>
++#include <stdint.h>
+ 
+ struct TgVoipProxy {
+     std::string host;

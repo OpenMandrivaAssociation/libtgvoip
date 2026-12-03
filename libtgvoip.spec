@@ -18,6 +18,7 @@ URL: https://github.com/telegramdesktop/%{name}
 Summary: VoIP library for Telegram clients
 Source0: %{url}/archive/%{commit0}/%{name}-%{shortcommit0}.tar.gz
 Patch1: libtgvoip-system-json11.patch
+Patch2: libtgvoip-stdint-aec.patch
 
 Provides: bundled(webrtc-audio-processing) = 0.3
 BuildRequires:	autoconf
