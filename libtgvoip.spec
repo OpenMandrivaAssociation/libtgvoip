@@ -24,6 +24,9 @@ BuildRequires:	autoconf
 BuildRequires:	automake
 BuildRequires:	libtool-base
 BuildRequires:	slibtool
+BuildRequires:	make
+# The LTO configure rewrite drops "sed -n" from libtool's symbol pipe.
+%define _disable_lto 1
 BuildRequires: pkgconfig(libpulse)
 BuildRequires: pkgconfig(openssl)
 BuildRequires: pkgconfig(json11)
